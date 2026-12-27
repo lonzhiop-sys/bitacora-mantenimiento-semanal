@@ -78,7 +78,7 @@ export function renderLoginView(state) {
     <div class="login-shell">
       <div class="login-card">
         <div class="login-brand">
-          <img src="/logo-space-marketing-sm.jpg" alt="Space Marketing" class="login-logo-img" />
+          <img src="./logo-space-marketing-sm.jpg" alt="Space Marketing" class="login-logo-img" />
           <h1 class="login-title">Bitácora Mantenimiento Semanal</h1>
           <p class="login-sub">Space Marketing · Inicia sesión para continuar</p>
         </div>
@@ -156,7 +156,7 @@ export function renderHeader(state) {
       <div class="header-inner">
         <div class="brand">
           <div class="brand-mark is-logo" aria-hidden="true">
-            <img src="/logo-emblem.png" alt="Space Marketing" class="brand-logo-img" />
+            <img src="./logo-emblem.png" alt="Space Marketing" class="brand-logo-img" />
           </div>
           <div class="brand-text">
             <h1 class="brand-title">Bitácora Mantenimiento Semanal</h1>
@@ -1000,7 +1000,7 @@ export function renderToasts(toasts) {
 export function renderFooter() {
   return `
     <footer class="app-footer">
-      <img src="/logo-emblem.png" alt="Space Marketing" class="footer-logo-img" />
+      <img src="./logo-emblem.png" alt="Space Marketing" class="footer-logo-img" />
       <span>Space Marketing · Control interno de mantenimiento</span>
     </footer>
   `;
