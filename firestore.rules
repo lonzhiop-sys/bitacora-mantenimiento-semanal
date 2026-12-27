@@ -1,0 +1,44 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner() {
+      return isSignedIn()
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'owner';
+    }
+
+    // Perfiles y roles de usuario ('owner' = Alonso, 'collaborator' = Manuel)
+    match /users/{userId} {
+      allow read: if isSignedIn() && (request.auth.uid == userId || isOwner());
+      allow write: if isOwner();
+    }
+
+    // Catálogo de equipos: colaboradores leen, solo el propietario (Alonso) crea/edita/elimina
+    match /equipment/{equipmentId} {
+      allow read: if isSignedIn();
+      allow create, update: if isOwner()
+                            && request.resource.data.name is string
+                            && request.resource.data.name.size() > 0
+                            && request.resource.data.tasks is list;
+      allow delete: if isOwner();
+    }
+
+    // Bitácoras de mantenimiento:
+    // - Cualquier usuario autenticado puede registrar (create) un checklist
+    // - Solo el propietario (Alonso) puede ver el historial completo, editar o eliminar registros
+    match /maintenance_logs/{logId} {
+      allow read: if isOwner();
+      allow create: if isSignedIn()
+                    && request.resource.data.equipmentId is string
+                    && request.resource.data.equipmentName is string
+                    && request.resource.data.technicianName is string
+                    && request.resource.data.tasks is list
+                    && request.resource.data.hasAnomaly is bool;
+      allow update, delete: if isOwner();
+    }
+  }
+}
