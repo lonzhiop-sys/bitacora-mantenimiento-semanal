@@ -22,6 +22,17 @@ const STORAGE_KEYS = {
   logs: 'bitacora_ms_logs_v1',
 };
 
+export const DEFAULT_FIREBASE_CONFIG = {
+  apiKey: 'AIzaSyBKO1YxntweNDdlqJciBwU4lF0GDj3EVPY',
+  authDomain: 'bitacora-mantenimiento-semanal.firebaseapp.com',
+  databaseURL: 'https://bitacora-mantenimiento-semanal-default-rtdb.firebaseio.com',
+  projectId: 'bitacora-mantenimiento-semanal',
+  storageBucket: 'bitacora-mantenimiento-semanal.firebasestorage.app',
+  messagingSenderId: '977862303620',
+  appId: '1:977862303620:web:2514997d8f620244c947d1',
+  measurementId: 'G-GV4X2LBXTM',
+};
+
 const EQUIPMENT_COLLECTION = 'equipment';
 const LOGS_COLLECTION = 'maintenance_logs';
 
@@ -102,13 +113,18 @@ export function getSavedFirebaseConfig() {
 
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.firebaseConfig);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    if (isConfigComplete(parsed)) {
-      return { config: normalizeConfig(parsed), source: 'local' };
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (isConfigComplete(parsed)) {
+        return { config: normalizeConfig(parsed), source: 'local' };
+      }
     }
   } catch {
-    return null;
+    // Ignore and fall back to default project config
+  }
+
+  if (isConfigComplete(DEFAULT_FIREBASE_CONFIG)) {
+    return { config: normalizeConfig(DEFAULT_FIREBASE_CONFIG), source: 'default' };
   }
   return null;
 }
