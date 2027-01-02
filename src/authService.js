@@ -170,9 +170,8 @@ export class BitacoraAuthService {
     if (this.mode === 'firebase' && this.auth) {
       this.unsubAuth = onAuthStateChanged(this.auth, async (fbUser) => {
         if (!fbUser) {
-          // Allow local session fallback if user hasn't configured Firebase Auth users yet
-          const local = getSavedSession();
-          callback(local?.provider === 'local' ? local : null);
+          saveSession(null);
+          callback(null);
           return;
         }
         const profile = await this.fetchFirebaseProfile(fbUser);
