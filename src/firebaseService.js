@@ -229,35 +229,31 @@ export class BitacoraDataService {
     const saved = getSavedFirebaseConfig();
     if (saved) {
       try {
-        this.emitStatus({ mode: 'connecting', projectId: saved.config.projectId, message: 'Conectando a Cloud Firestore...' });
+        this.emitStatus({
+          mode: 'connecting',
+          projectId: saved.config.projectId,
+          message: 'Conectando a Firebase...',
+        });
         this.app = initializeApp(saved.config, 'bitacora-ms-app');
         this.db = getFirestore(this.app);
         this.firebaseConfig = saved.config;
         this.configSource = saved.source;
         this.mode = 'firestore';
-
-        // Quick probe & initial catalog seed if empty
-        const eqSnap = await getDocs(collection(this.db, EQUIPMENT_COLLECTION));
-        if (eqSnap.empty) {
-          await this.seedInitialEquipmentToFirestore();
-        }
-
-        this.subscribeFirestore();
         this.emitStatus({
           mode: 'firestore',
           projectId: saved.config.projectId,
           source: saved.source,
-          message: `Conectado a ${saved.config.projectId}`,
+          message: `Listo para sincronizar con ${saved.config.projectId}`,
         });
         return;
       } catch (err) {
-        console.error('Error iniciando Cloud Firestore:', err);
+        console.error('Error iniciando Firebase:', err);
         await this.teardownFirebaseApp();
         this.mode = 'local';
         this.emitStatus({
           mode: 'local',
-          error: err.message || 'No se pudo conectar a Firebase Firestore.',
-          message: 'Modo Local (error al conectar Firestore)',
+          error: err.message || 'No se pudo inicializar Firebase.',
+          message: 'Modo Local (error al iniciar Firebase)',
         });
       }
     } else {
@@ -274,6 +270,37 @@ export class BitacoraDataService {
       equipment: this.localEquipment,
       logs: this.localLogs,
     });
+  }
+
+  async startFirestoreSync() {
+    if (this.mode !== 'firestore' || !this.db) return;
+    this.detachListeners();
+    try {
+      const eqSnap = await getDocs(collection(this.db, EQUIPMENT_COLLECTION));
+      if (eqSnap.empty) {
+        await this.seedInitialEquipmentToFirestore();
+      }
+      this.subscribeFirestore();
+      this.emitStatus({
+        mode: 'firestore',
+        projectId: this.firebaseConfig?.projectId,
+        source: this.configSource,
+        message: `Conectado a ${this.firebaseConfig?.projectId}`,
+      });
+    } catch (err) {
+      console.error('Error sincronizando Firestore:', err);
+      this.emitStatus({
+        mode: 'firestore',
+        projectId: this.firebaseConfig?.projectId,
+        source: this.configSource,
+        error: err.message || 'Error leyendo Cloud Firestore.',
+      });
+    }
+  }
+
+  stopFirestoreSync() {
+    this.detachListeners();
+    this.emitData({ equipment: [], logs: [] });
   }
 
   subscribeFirestore() {
@@ -295,6 +322,7 @@ export class BitacoraDataService {
         this.emitData({ equipment: latestEquipment, logs: latestLogs });
       },
       (err) => {
+        if (err?.code === 'permission-denied') return;
         console.error('Error escuchando equipos:', err);
         this.emitStatus({
           mode: 'firestore',
@@ -366,6 +394,11 @@ export class BitacoraDataService {
       const tempDb = getFirestore(tempApp);
       await getDocs(collection(tempDb, EQUIPMENT_COLLECTION));
       return { ok: true, projectId: normalized.projectId };
+    } catch (err) {
+      if (err?.code === 'permission-denied') {
+        return { ok: true, projectId: normalized.projectId };
+      }
+      throw err;
     } finally {
       await deleteApp(tempApp);
     }
