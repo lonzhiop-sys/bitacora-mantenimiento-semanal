@@ -314,10 +314,10 @@ async function handleLoginSubmit() {
     state.login = { username: '', password: '', showPassword: false, error: '', loading: false };
     applySessionDefaults(session);
     pushToast(`Bienvenido, ${session.displayName} (${session.roleLabel})`);
-    // Re-sync Firestore streams after authentication so owner rules allow reading logs
     if (service.mode === 'firestore') {
-      await bootService();
+      await service.startFirestoreSync();
     }
+    render();
   } catch (err) {
     state.login.loading = false;
     state.login.error = err.message || 'No se pudo iniciar sesión.';
@@ -515,6 +515,9 @@ appEl.addEventListener('click', async (event) => {
   }
 
   if (action === 'logout') {
+    if (service.mode === 'firestore') {
+      service.stopFirestoreSync();
+    }
     await authService.logout();
     applySessionDefaults(null);
     state.login = { username: '', password: '', showPassword: false, error: '', loading: false };
@@ -885,11 +888,18 @@ async function bootService() {
     authService.detachFirebase();
   }
 
-  authService.watchSession((session) => {
-    if (session && !state.session) {
+  authService.watchSession(async (session) => {
+    if (session) {
+      const wasSignedOut = !state.session;
       applySessionDefaults(session);
-      render();
-    } else if (!session && state.session) {
+      if (service.mode === 'firestore') {
+        await service.startFirestoreSync();
+      }
+      if (wasSignedOut) render();
+    } else if (state.session) {
+      if (service.mode === 'firestore') {
+        service.stopFirestoreSync();
+      }
       applySessionDefaults(null);
       render();
     }
